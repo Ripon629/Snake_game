@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>সাপের খেলা</title>
+<meta name="claude:search" content="A Bengali Snake game played on a phone or computer. Steer the snake with swipes, on-screen buttons or arrow keys, eat the fruit and beat your best score. Green board with a red fruit.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#dfeee4;--ink:#12382b;--board:#c5e0cc;--snake:#17694a;--head:#0d4430;--food:#d9365b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f241d;--ink:#e2f3e8;--board:#17372b;--snake:#63d39b;--head:#a8f0c9;--food:#ff6f8d}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f241d;--ink:#e2f3e8;--board:#17372b;--snake:#63d39b;--head:#a8f0c9;--food:#ff6f8d}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Baloo Da 2',sans-serif;font-weight:500;display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px}
+h1{margin:0;font-size:2rem;font-weight:800}
+p{margin:0}
+canvas{width:min(92vw,52vh,440px);aspect-ratio:1;background:var(--board);border-radius:12px;touch-action:none}
+#pad{display:grid;grid-template-columns:repeat(3,72px);gap:6px;touch-action:manipulation}
+button{font:inherit;font-size:1.3rem;min-height:52px;border:0;border-radius:12px;background:var(--snake);color:var(--bg)}
+#up{grid-column:2}#left{grid-column:1}#down{grid-column:2}#right{grid-column:3}
+#go{padding:0 28px}
+</style>
+</head>
+<body>
+<h1>সাপের খেলা</h1>
+<p>স্কোর: <b id="s">০</b> &nbsp; সেরা: <b id="b">০</b></p>
+<canvas id="c" width="400" height="400"></canvas>
+<p id="msg" aria-live="polite">শুরু করতে বোতাম চাপুন</p>
+<button id="go">খেলা শুরু</button>
+<div id="pad"><button id="up" aria-label="উপরে">▲</button><button id="left" aria-label="বামে">◀</button><button id="down" aria-label="নিচে">▼</button><button id="right" aria-label="ডানে">▶</button></div>
+<script>
+const $=i=>document.getElementById(i),x=$('c').getContext('2d'),N=16,S=25;
+const bn=n=>n.toLocaleString('bn-BD');
+let snake,dir,next,food,score,timer,best=0;
+try{best=+localStorage.getItem('best')||0}catch(e){}
+function place(){do{food=[Math.random()*N|0,Math.random()*N|0]}while(snake.some(p=>p[0]==food[0]&&p[1]==food[1]))}
+function reset(){snake=[[5,8],[4,8],[3,8]];dir=next=[1,0];score=0;place();draw()}
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v)}
+function draw(){x.clearRect(0,0,400,400);x.fillStyle=css('--food');x.beginPath();x.arc(food[0]*S+12.5,food[1]*S+12.5,10,0,7);x.fill();
+snake.forEach((p,i)=>{x.fillStyle=css(i?'--snake':'--head');x.fillRect(p[0]*S+1,p[1]*S+1,S-2,S-2)});
+$('s').textContent=bn(score);$('b').textContent=bn(best)}
+function end(t){clearInterval(timer);timer=null;$('msg').textContent=t+' স্কোর '+bn(score);$('go').textContent='আবার খেলুন';$('go').hidden=false}
+function step(){dir=next;const h=[snake[0][0]+dir[0],snake[0][1]+dir[1]];const eat=h[0]==food[0]&&h[1]==food[1];
+const body=eat?snake:snake.slice(0,-1);
+if(h[0]<0||h[1]<0||h[0]>=N||h[1]>=N||body.some(p=>p[0]==h[0]&&p[1]==h[1]))return end('খেলা শেষ!');
+snake=[h,...body];
+if(eat){score++;if(score>best){best=score;try{localStorage.setItem('best',best)}catch(e){}}
+if(snake.length==N*N){draw();return end('আপনি জিতেছেন!')}place();clearInterval(timer);timer=setInterval(step,Math.max(80,180-score*4))}
+draw()}
+function turn(d){if(d[0]!=-dir[0]||d[1]!=-dir[1])next=d}
+const D={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
+for(const k in D)$(k).onpointerdown=()=>turn(D[k]);
+addEventListener('keydown',e=>{const k=e.key.replace('Arrow','').toLowerCase();if(D[k]){e.preventDefault();turn(D[k])}});
+let t0;$('c').onpointerdown=e=>t0=[e.clientX,e.clientY];
+$('c').onpointerup=e=>{if(!t0)return;const a=e.clientX-t0[0],b=e.clientY-t0[1];if(Math.max(Math.abs(a),Math.abs(b))>20)turn(Math.abs(a)>Math.abs(b)?[Math.sign(a),0]:[0,Math.sign(b)])};
+$('go').onclick=()=>{clearInterval(timer);reset();$('go').hidden=true;$('msg').textContent='আঙুল টানুন বা তীর চাপুন';timer=setInterval(step,180)};
+reset();
+</script>
+</body>
+</html>
